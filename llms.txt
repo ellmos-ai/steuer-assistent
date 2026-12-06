@@ -1,7 +1,7 @@
 # steuer-assistent
 
 > Offline-first local receipt worksheet module for employee income-related expenses (Werbungskosten) — not tax advice.
-> Last-checked: 2026-11-05 | Version: 0.2.4
+> Last-checked: 2026-12-06 | Version: 0.2.4
 
 ## Overview
 
@@ -20,10 +20,10 @@
 - **INV-LOCAL-04 (Unprivileged RunAsInvoker)**: Requires no root or administrator elevation.
 - **INV-LOCAL-05 (Privacy-Preserving CLI)**: Redacts notes and absolute file paths by default unless `--mit-notiz` or `--mit-pfad` is specified.
 - **INV-LOCAL-06 (Non-Overwriting Export)**: Generates `STEUER_UNTERLAGEN_<jahr>.zip` and strictly refuses to overwrite existing archives.
-- **INV-LOCAL-07 (CSV Formula Shield)**: Neutralizes spreadsheet formula injection by prepending a single quote (`'`) to values starting with `=`, `+`, `-`, or `@`.
+- **INV-LOCAL-07 (CSV Formula Shield)**: Neutralizes spreadsheet formula injection by prepending a single quote (`'`) to values starting with `=`, `+`, `-`, `@`, or `|` (including BOM, whitespace, and zero-width prefixes).
 - **INV-LOCAL-08 (Monotonic Sequence Integrity)**: Assigns monotonic daily receipt numbers (`B-YYYYMMDD-XXX`) that are never reused.
 - **INV-LOCAL-09 (Standard Library Core)**: Zero third-party runtime dependencies; standard library Python 3.10+ only.
-- **INV-LOCAL-10 (Security SLA)**: Binding 48-hour response SLA and 5-business-day triage commitment for security disclosures.
+- **INV-LOCAL-10 (Security SLA)**: Binding 48-hour response SLA, 5-business-day triage commitment, and 30-calendar-day remediation target for security disclosures.
 
 ## CLI Quick Reference
 

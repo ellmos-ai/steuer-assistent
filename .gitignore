@@ -1,7 +1,18 @@
-# Eigener Store — niemals ins Repo
+# Eigener Store & Laufzeitdaten (Pre-Push Data-Gate SEC-bach-rescue-tag-2026-11-22) — niemals ins Repo
 *.db
 *.db-shm
 *.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite*
+*.bachdb*
+*export*.csv
+*dump*
+inbox_config*
+TO-DECIDE-USER*
+data/
+data/temp/**
 
 # Exportierte Bundles
 *.zip
@@ -12,16 +23,57 @@ STEUER_UNTERLAGEN*.zip
 belege/
 scans/
 
-# Python
+# Python, Bytecode, Build & virtuelle Umgebungen
 __pycache__/
 *.py[cod]
+*.pyc
+*.pyo
+*.pyd
 .eggs/
 *.egg-info/
 .pytest_cache/
+.pytest_temp/
+.pytest_tmp/
+.pytest_tmp*/
 dist/
 build/
 .venv/
+venv/
+env/
+
+# IDE- und Editor-Konfigurationen
+.idea/
+.vscode/
+*.sublime-*
+
+# Secrets, Schluessel, Zertifikate & Auth-Dateien
 .env
+.env.*
+.env.local
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+*.cer
+*.cert
+*.csr
+*.token
+*.secret
+*secret*.json
+*token*.json
+token.json
+tokens.json
+credentials.json
+secrets.json
+.npmrc
+.pypirc
+id_rsa*
+id_ed25519*
+id_ecdsa*
+id_dsa*
+*recovery*code*.txt
 
 # Konfliktkopien der Cloud-Synchronisation.
 # Sie entstehen, wenn zwei Rechner dieselbe Datei aendern, und sind exakte
@@ -32,8 +84,11 @@ build/
 *conflicted copy*
 * (Kopie)*
 * (Copy)*
+* (kopie)*
+* (copy)*
 *-ASUS*
 *-ASUS-GEI*
+*-IDEAPAD-GEI*
 *-LAPTOP*
 *-SURFACE-LAPTOP*
 *-WORKSTATION*
@@ -45,14 +100,16 @@ build/
 *.sync-temp-*
 *.conflict
 *-CONFLIT-*
+CONFLICT_REVIEW_LOG*
 
-# Interne Arbeits- und Statusdatei — Planung, nicht Repo-Inhalt.
+# Interne Arbeits- und Statusdatei — Planung, nicht Repo-Inhalt (Commit e0ded80).
 # Der oeffentliche Stand steht in README.md und CHANGELOG.md.
 TODO.md
 
 # Lokale Overrides
 local_settings.py
-.env.local
+*.local.json
+config.local.*
 
 # Rechtliche Rohbefunde/Gutachten und Multi-Agent-Sperren — lokal, nicht im Repo
 _gutachten/
@@ -67,6 +124,7 @@ LOCK.permissions.json
 LOCK.user.*
 LOCK.until.*
 LOCK.condition.*
+LOCK-CACHE*
 uv.lock
 !package-lock.json
 .hypothesis/
@@ -77,14 +135,19 @@ uv.lock
 
 # Caches und temporäre Testartefakte
 .ruff_cache/
+.mypy_cache/
 .coverage
+.coverage.*
 coverage/
 htmlcov/
 wheelhouse/
 .wheel-smoke/
 
-# Temporäre Editor- und Arbeitsdateien
+# Temporäre Editor- und Betriebssystemdateien
 *.tmp
 *.bak
 *.swp
 *~
+Thumbs.db
+.DS_Store
+Desktop.ini

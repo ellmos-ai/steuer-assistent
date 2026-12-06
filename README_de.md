@@ -8,7 +8,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Plattform: Windows | Linux | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg)](#architektur)
-[![Tests: 49 Bestanden](https://img.shields.io/badge/tests-49%20passed-brightgreen.svg)](#installation-und-tests)
+[![Tests: 62 Bestanden](https://img.shields.io/badge/tests-62%20passed-brightgreen.svg)](#installation-und-tests)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
 [![Datenschutz: Offline--First](https://img.shields.io/badge/Privacy-Offline--First-green.svg)](#store-und-datenschutz)
 [![Rechtlich: Nicht--Amtlich](https://img.shields.io/badge/Status-Private--Worksheet-orange.svg)](#rechtlicher-rahmen-und-betriebsform)
@@ -16,7 +16,7 @@
 [![Ökosystem: ellmos--ai](https://img.shields.io/badge/ecosystem-ellmos--ai-blue.svg)](https://github.com/ellmos-ai)
 [![Dachorganisation: open--bricks](https://img.shields.io/badge/umbrella-open--bricks-orange.svg)](https://github.com/open-bricks)
 [![LLM-Ready: llms.txt](https://img.shields.io/badge/LLM--Ready-llms.txt-purple.svg)](llms.txt)
-[![Audit: 2026--11--05](https://img.shields.io/badge/checked-2026--11--05-success.svg)](CHANGELOG.md)
+[![Audit: 2026--12--06](https://img.shields.io/badge/checked-2026--12--06-success.svg)](CHANGELOG.md)
 
 *Lokale Beleg-Arbeitsunterlage für Arbeitnehmer-Werbungskosten — keine Steuerberatung.*
 
@@ -134,10 +134,10 @@ sequenceDiagram
 | **INV-LOCAL-04** | RunAsInvoker | Läuft mit Standard-Nutzerrechten; keine Administrator- oder Root-Rechte erforderlich. | Laufzeit-Manifest |
 | **INV-LOCAL-05** | Konsolen-Datenschutz | Notizen und absolute Pfade werden standardmäßig maskiert; explizites Opt-in erforderlich (`--mit-notiz`). | `test_cli_redacts_notes_and_store_path_by_default` |
 | **INV-LOCAL-06** | Nicht-überschreibender Export | Zieldatei-Prüfung verweigert das Überschreiben bestehender ZIPs zum Schutz vor Datenverlust. | `test_export_refuses_overwrite_and_leaves_no_temp_file` |
-| **INV-LOCAL-07** | CSV-Formelschutz | Tabellenkalkulations-Schutz: Werte mit `=`, `+`, `-`, `@` am Anfang werden durch vorangestelltes `'` neutralisiert. | `test_export_is_neutral_private_bundle_and_formula_safe` |
+| **INV-LOCAL-07** | CSV-Formelschutz | Tabellenkalkulations-Schutz: Werte mit `=`, `+`, `-`, `@` oder `|` (inkl. BOM-/Zero-Width-Präfixen) werden durch vorangestelltes `'` neutralisiert. | `test_export_is_neutral_private_bundle_and_formula_safe` |
 | **INV-LOCAL-08** | Monotone Sequenz-Integrität | Belegnummern (`B-YYYYMMDD-XXX`) steigen pro Tag strikt monoton an und werden nach dem Löschen nie wiederverwendet. | `test_numbers_are_not_reused_after_delete` |
 | **INV-LOCAL-09** | Standardbibliothek-Kern | Vollständig auf Python-Standardbibliothek und `sqlite3` aufgebaut; 0 externe Laufzeitabhängigkeiten. | `pyproject.toml`-Abhängigkeitsprüfung |
-| **INV-LOCAL-10** | Sicherheits-SLA | Verbindliche 48-Stunden-Reaktionszeit und 5-Werktage-Triage bei Sicherheitsmeldungen. | `SECURITY.md`-Vertragstest |
+| **INV-LOCAL-10** | Sicherheits-SLA | Verbindliche 48-Stunden-Reaktionszeit, 5-Werktage-Triage und 30-Kalendertage-Behebungsziel bei Sicherheitsmeldungen. | `SECURITY.md`-Vertragstest |
 
 ## Funktionsübersicht
 
@@ -235,8 +235,8 @@ Im FolderHome-Source-Commit [51d5dc71](https://github.com/ellmos-ai/FolderHome/c
 
 Sicherheit und Datenschutz für persönliche Finanzdaten sind oberste Entwurfsprinzipien:
 - **Offline-Garantie**: Die Software überträgt zu keinem Zeitpunkt Daten, Anmeldedaten oder Belege über Netzwerkschnittstellen.
-- **Meldung**: Melden Sie mutmaßliche Sicherheitslücken diskret über [GitHub Private Vulnerability Reporting](https://github.com/ellmos-ai/steuer-assistent/security/advisories/new) oder per E-Mail an `security@ellmos.ai` und `security@open-bricks.org`.
-- **Reaktions-SLA**: Verbindliche **48-Stunden-Reaktionszeit** und **5-Werktage-Triage-Garantie**.
+- **Meldung**: Melden Sie mutmaßliche Sicherheitslücken diskret per E-Mail an `security@ellmos.ai` und `security@open-bricks.org` (siehe [`SECURITY.md`](SECURITY.md) für PVR-Status und Eskalationskontakte).
+- **Reaktions-SLA**: Verbindliche **48-Stunden-Reaktionszeit**, **5-Werktage-Triage-Garantie** und **30-Kalendertage-Behebungsziel**.
 - Ausführliche Sicherheitsrichtlinie und Meldewege: siehe [`SECURITY.md`](SECURITY.md).
 
 ## Anwendungsbereich und Grenzen
