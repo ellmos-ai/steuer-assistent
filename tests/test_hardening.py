@@ -559,6 +559,45 @@ class HardeningCase(unittest.TestCase):
         rows = list(csv.DictReader(io.StringIO(csv_text)))
         self.assertEqual(rows[0]["notiz"], "'\u00ad=1+1")
 
+    def test_failed_first_connect_keeps_store_created_by_other_process(self) -> None:
+        """Ein Store, den ein anderer Prozess zwischen Prüfung und Anlage erzeugt, bleibt erhalten."""
+        raced = self.root / "raced.db"
+        late = SteuerAssistent(raced)
+        real_open = os.open
+        real_init_schema = SteuerAssistent._init_schema
+        state: dict = {"other": None}
+
+        def other_process_creates_store_first(path, flags, *args, **kwargs):
+            if Path(path) == raced and flags & os.O_CREAT and state["other"] is None:
+                state["other"] = SteuerAssistent(raced)
+                state["other"].add_beleg("Arbeitsmittel", "12.34", datum="2026-01-01")
+            return real_open(path, flags, *args, **kwargs)
+
+        def init_schema_fails_for_late_process(instance: SteuerAssistent) -> None:
+            if instance is late:
+                raise sqlite3.OperationalError("database is locked")
+            real_init_schema(instance)
+
+        with mock.patch.object(os, "open", other_process_creates_store_first):
+            with mock.patch.object(SteuerAssistent, "_init_schema", init_schema_fails_for_late_process):
+                with self.assertRaises(sqlite3.OperationalError):
+                    late.connect()
+        try:
+            self.assertIsNotNone(state["other"])
+            self.assertTrue(raced.is_file())
+            self.assertEqual(len(state["other"].list_belege(jahr=2026)), 1)
+        finally:
+            if state["other"] is not None:
+                state["other"].close()
+
+    def test_failed_first_connect_removes_own_empty_store(self) -> None:
+        fresh = self.root / "fresh.db"
+        sa = SteuerAssistent(fresh)
+        with mock.patch.object(SteuerAssistent, "_init_schema", side_effect=sqlite3.OperationalError("boom")):
+            with self.assertRaises(sqlite3.OperationalError):
+                sa.connect()
+        self.assertFalse(fresh.exists())
+
 
 class MetadataContractCase(unittest.TestCase):
     def test_versions_and_visibility_are_synchronized(self) -> None:
