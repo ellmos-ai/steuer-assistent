@@ -365,11 +365,19 @@ class SteuerAssistent:
     def connect(self) -> sqlite3.Connection:
         if self._conn is None:
             _reject_symlinks_below_home(self.db_path, "Der Store")
-            created_db = not self.db_path.exists()
-            if created_db:
-                flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
-                fd = os.open(self.db_path, flags, stat.S_IRUSR | stat.S_IWUSR)
-                os.close(fd)
+            # O_EXCL: Nur wer die Datei selbst angelegt hat, darf sie im
+            # Fehlerfall wieder entfernen. Legt ein zweiter Prozess den Store
+            # zwischen Prüfung und Anlage an, bleibt dessen Datei unberührt.
+            created_db = False
+            if not self.db_path.exists():
+                flags = os.O_CREAT | os.O_EXCL | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
+                try:
+                    fd = os.open(self.db_path, flags, stat.S_IRUSR | stat.S_IWUSR)
+                except FileExistsError:
+                    pass
+                else:
+                    os.close(fd)
+                    created_db = True
             conn = sqlite3.connect(str(self.db_path), timeout=5.0)
             try:
                 conn.row_factory = sqlite3.Row
