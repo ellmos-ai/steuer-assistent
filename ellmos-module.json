@@ -34,7 +34,7 @@
   },
   "update": {
     "method": "local-directory",
-    "repo": "https://github.com/ellmos-ai/steuer-assistent",
+    "repo": "https://github.com/open201miles/steuer-assistent",
     "status": "github-public"
   },
   "wiring": {

@@ -9,7 +9,7 @@
 
 - **License**: MIT
 - **Runtime**: Python >= 3.10 (Standard library + sqlite3 only, zero third-party dependencies)
-- **Repository**: https://github.com/ellmos-ai/steuer-assistent
+- **Repository**: https://github.com/open201miles/steuer-assistent
 - **Umbrella**: https://github.com/open-bricks
 
 ## Key Features & Invariants
@@ -73,4 +73,4 @@ export_zip = sa.export_arbeitsunterlage(jahr=2026)
 
 ## Documented consumer
 
-- FolderHome source commit [51d5dc71](https://github.com/ellmos-ai/FolderHome/commit/51d5dc71ec11f1cde4598c528323483a50f6e52c) pins this repository as `steuer-assistent` at revision [5d39aeec](https://github.com/ellmos-ai/steuer-assistent/commit/5d39aeec98bf0a5734bf07dc35a58aa9e1331309). Its bridge calls local receipt-entry and worksheet-export functions using user-provided values. The FolderHome manifest sets `default_mode` to `dry-run` and `live_enabled` to `false`. The application path gates locally authorized receipt and worksheet writes; the bridge itself does not enforce that gate. This is not tax advice, filing, or a later-revision compatibility claim.
+- FolderHome source commit [51d5dc71](https://github.com/ellmos-ai/FolderHome/commit/51d5dc71ec11f1cde4598c528323483a50f6e52c) pins this repository as `steuer-assistent` at revision [5d39aeec](https://github.com/open201miles/steuer-assistent/commit/5d39aeec98bf0a5734bf07dc35a58aa9e1331309). Its bridge calls local receipt-entry and worksheet-export functions using user-provided values. The FolderHome manifest sets `default_mode` to `dry-run` and `live_enabled` to `false`. The application path gates locally authorized receipt and worksheet writes; the bridge itself does not enforce that gate. This is not tax advice, filing, or a later-revision compatibility claim.

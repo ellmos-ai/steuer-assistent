@@ -22,7 +22,7 @@
 We take the security and privacy of user financial records seriously. If you identify a security vulnerability or privacy violation, please report it through private disclosure channels.
 
 ### Preferred Channel
-Submit a private advisory via [GitHub Private Vulnerability Reporting](https://github.com/ellmos-ai/steuer-assistent/security/advisories/new).
+Submit a private advisory via [GitHub Private Vulnerability Reporting](https://github.com/open201miles/steuer-assistent/security/advisories/new).
 
 ### Direct Email Contacts
 Alternatively, send an encrypted or direct email report to:

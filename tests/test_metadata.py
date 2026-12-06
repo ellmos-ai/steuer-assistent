@@ -108,9 +108,9 @@ class MetadataDiscoverabilityContractCase(unittest.TestCase):
     def test_pyproject_ecosystem_urls_and_tool_config(self) -> None:
         self.assertIn('"Parent Organization" = "https://github.com/ellmos-ai"', self.pyproject)
         self.assertIn('"Umbrella Ecosystem" = "https://github.com/open-bricks"', self.pyproject)
-        self.assertIn('"Third-Party Licenses" = "https://github.com/ellmos-ai/steuer-assistent/blob/main/THIRD_PARTY_LICENSES.md"', self.pyproject)
-        self.assertIn('"LLM Ready" = "https://raw.githubusercontent.com/ellmos-ai/steuer-assistent/main/llms.txt"', self.pyproject)
-        self.assertIn('"Marketing Log" = "https://github.com/ellmos-ai/steuer-assistent/blob/main/MARKETING-LOG.txt"', self.pyproject)
+        self.assertIn('"Third-Party Licenses" = "https://github.com/open201miles/steuer-assistent/blob/main/THIRD_PARTY_LICENSES.md"', self.pyproject)
+        self.assertIn('"LLM Ready" = "https://raw.githubusercontent.com/open201miles/steuer-assistent/main/llms.txt"', self.pyproject)
+        self.assertIn('"Marketing Log" = "https://github.com/open201miles/steuer-assistent/blob/main/MARKETING-LOG.txt"', self.pyproject)
         self.assertIn("Documentation =", self.pyproject)
         self.assertIn("Changelog =", self.pyproject)
         self.assertIn("Security =", self.pyproject)

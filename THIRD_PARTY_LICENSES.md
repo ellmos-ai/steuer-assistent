@@ -3,7 +3,7 @@
 - **Project:** `steuer-assistent`
 - **License:** [MIT License](LICENSE)
 - **Audit Date:** 2026-09-18
-- **Repository:** [ellmos-ai/steuer-assistent](https://github.com/ellmos-ai/steuer-assistent)
+- **Repository:** [open201miles/steuer-assistent](https://github.com/open201miles/steuer-assistent)
 - **Umbrella Collective:** [open-bricks](https://github.com/open-bricks)
 
 ---

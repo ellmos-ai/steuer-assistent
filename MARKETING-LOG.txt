@@ -26,8 +26,8 @@
 - **Dachorganisation:** `https://github.com/open-bricks` (Open Bricks Desktop Suite)
 - **Partner-Module:**
   - `ellmos-ai/assistant-core` — Offline Agentenkern mit SQLite Auftragsverwaltung
-  - `ellmos-ai/anonymizer` — Lokale Entitäten-Anonymisierung für vertrauliche Dokumente
-  - `ellmos-ai/worksheet-generator` — Didaktische Arbeitsblatt-Generierung
+  - `open201miles/anonymizer` — Lokale Entitäten-Anonymisierung für vertrauliche Dokumente
+  - `open201miles/worksheet-generator` — Didaktische Arbeitsblatt-Generierung
   - `file-bricks/KnowledgeDigest` — Lokale Volltext- und Belege-Verarbeitung
   - `file-bricks/SoftwareCenter` — Lokaler App-Katalog und Starter
 
