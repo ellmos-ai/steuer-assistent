@@ -40,7 +40,7 @@
   "source_of_truth": {
     "type": "local-directory",
     "path": ".",
-    "repository": "https://github.com/ellmos-ai/steuer-assistent"
+    "repository": "https://github.com/open201miles/steuer-assistent"
   },
   "adapters": []
 }

@@ -4,7 +4,7 @@
 
 [🇬🇧 English Version](README.md)
 
-[![Tests](https://github.com/ellmos-ai/steuer-assistent/actions/workflows/tests.yml/badge.svg)](https://github.com/ellmos-ai/steuer-assistent/actions/workflows/tests.yml)
+[![Tests](https://github.com/open201miles/steuer-assistent/actions/workflows/tests.yml/badge.svg)](https://github.com/open201miles/steuer-assistent/actions/workflows/tests.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Plattform: Windows | Linux | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg)](#architektur)
@@ -220,8 +220,8 @@ python -B -m pytest tests -q -p no:cacheprovider
 |---|---|---|---|
 | **[assistant-core](https://github.com/ellmos-ai/assistant-core)** | ellmos-ai | Lokale Agenten-Infrastruktur | Offline-Aufgabenverarbeitung & SQLite-Auftragswarteschlangen |
 | **[foerderplaner](https://github.com/ellmos-ai/foerderplaner)** | ellmos-ai | Förderplanung & Pädagogik | ICF-basierte lokale Förderplanung |
-| **[worksheet-generator](https://github.com/ellmos-ai/worksheet-generator)** | ellmos-ai | Strukturierte Arbeitsblätter | Didaktische Unterrichts- und Arbeitsblattgenerierung |
-| **[anonymizer](https://github.com/ellmos-ai/anonymizer)** | ellmos-ai | Datenschutz & Pseudonymisierung | Schwärzungs- und Anonymisierungsmodul für sensible Dokumente |
+| **[worksheet-generator](https://github.com/open201miles/worksheet-generator)** | ellmos-ai | Strukturierte Arbeitsblätter | Didaktische Unterrichts- und Arbeitsblattgenerierung |
+| **[anonymizer](https://github.com/open201miles/anonymizer)** | ellmos-ai | Datenschutz & Pseudonymisierung | Schwärzungs- und Anonymisierungsmodul für sensible Dokumente |
 | **[KnowledgeDigest](https://github.com/file-bricks/knowledgedigest)** | file-bricks | Dokumentenverarbeitung & Suche | Lokale Textextraktion und Volltextindexierung |
 | **[SoftwareCenter](https://github.com/file-bricks/SoftwareCenter)** | file-bricks | Desktop-Katalog & Starter | Zentraler Offline-Katalog für Desktop-Werkzeuge |
 | **[LaunchBoards](https://github.com/file-bricks/LaunchBoards)** | file-bricks | Desktop-Orchestrierung | Arbeitsbereich-Launcher & App-Profilverwaltung |
@@ -229,13 +229,13 @@ python -B -m pytest tests -q -p no:cacheprovider
 
 ### FolderHome-Verbraucher mit festgelegter Source-Revision
 
-Im FolderHome-Source-Commit [51d5dc71](https://github.com/ellmos-ai/FolderHome/commit/51d5dc71ec11f1cde4598c528323483a50f6e52c) pinnt die Komponente `steuer-assistent` dieses Repository auf [Revision 5d39aeec](https://github.com/ellmos-ai/steuer-assistent/commit/5d39aeec98bf0a5734bf07dc35a58aa9e1331309). Die Bridge ruft die lokalen Funktionen `SteuerAssistent.add_beleg` und `export_arbeitsunterlage` mit den vom Nutzer bereitgestellten Werten auf, um Belege zu erfassen und eine lokale Arbeitsunterlage vorzubereiten. Das FolderHome-Manifest setzt `default_mode` auf `dry-run` und `live_enabled` auf `false`. Wenn der FolderHome-Anwendungspfad die Aufrufe freigibt, können diese Funktionen Belege und Arbeitsunterlagen lokal schreiben; das Gate setzt die Anwendung durch, nicht die Bridge. Beschrieben wird die gepinnte lokale Grenze, keine Steuerberatung, Steuerübermittlung oder Kompatibilität mit späteren Revisionen.
+Im FolderHome-Source-Commit [51d5dc71](https://github.com/ellmos-ai/FolderHome/commit/51d5dc71ec11f1cde4598c528323483a50f6e52c) pinnt die Komponente `steuer-assistent` dieses Repository auf [Revision 5d39aeec](https://github.com/open201miles/steuer-assistent/commit/5d39aeec98bf0a5734bf07dc35a58aa9e1331309). Die Bridge ruft die lokalen Funktionen `SteuerAssistent.add_beleg` und `export_arbeitsunterlage` mit den vom Nutzer bereitgestellten Werten auf, um Belege zu erfassen und eine lokale Arbeitsunterlage vorzubereiten. Das FolderHome-Manifest setzt `default_mode` auf `dry-run` und `live_enabled` auf `false`. Wenn der FolderHome-Anwendungspfad die Aufrufe freigibt, können diese Funktionen Belege und Arbeitsunterlagen lokal schreiben; das Gate setzt die Anwendung durch, nicht die Bridge. Beschrieben wird die gepinnte lokale Grenze, keine Steuerberatung, Steuerübermittlung oder Kompatibilität mit späteren Revisionen.
 
 ## Sicherheit und Schwachstellenmeldung
 
 Sicherheit und Datenschutz für persönliche Finanzdaten sind oberste Entwurfsprinzipien:
 - **Offline-Garantie**: Die Software überträgt zu keinem Zeitpunkt Daten, Anmeldedaten oder Belege über Netzwerkschnittstellen.
-- **Meldung**: Melden Sie mutmaßliche Sicherheitslücken diskret über [GitHub Private Vulnerability Reporting](https://github.com/ellmos-ai/steuer-assistent/security/advisories/new) oder per E-Mail an `security@ellmos.ai` und `security@open-bricks.org`.
+- **Meldung**: Melden Sie mutmaßliche Sicherheitslücken diskret über [GitHub Private Vulnerability Reporting](https://github.com/open201miles/steuer-assistent/security/advisories/new) oder per E-Mail an `security@ellmos.ai` und `security@open-bricks.org`.
 - **Reaktions-SLA**: Verbindliche **48-Stunden-Reaktionszeit** und **5-Werktage-Triage-Garantie**.
 - Ausführliche Sicherheitsrichtlinie und Meldewege: siehe [`SECURITY.md`](SECURITY.md).
 

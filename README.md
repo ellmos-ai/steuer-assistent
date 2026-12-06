@@ -4,7 +4,7 @@
 
 [🇩🇪 Deutsche Version](README_de.md)
 
-[![Tests](https://github.com/ellmos-ai/steuer-assistent/actions/workflows/tests.yml/badge.svg)](https://github.com/ellmos-ai/steuer-assistent/actions/workflows/tests.yml)
+[![Tests](https://github.com/open201miles/steuer-assistent/actions/workflows/tests.yml/badge.svg)](https://github.com/open201miles/steuer-assistent/actions/workflows/tests.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Platform: Windows | Linux | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg)](#architecture)
@@ -220,8 +220,8 @@ python -B -m pytest tests -q -p no:cacheprovider
 |---|---|---|---|
 | **[assistant-core](https://github.com/ellmos-ai/assistant-core)** | ellmos-ai | Local agent infrastructure | Offline task processing & SQLite order queues |
 | **[foerderplaner](https://github.com/ellmos-ai/foerderplaner)** | ellmos-ai | Educational support planning | ICF-based local educational assistance |
-| **[worksheet-generator](https://github.com/ellmos-ai/worksheet-generator)** | ellmos-ai | Structured worksheet creation | Educational document generation |
-| **[anonymizer](https://github.com/ellmos-ai/anonymizer)** | ellmos-ai | Privacy & pseudonymization | Redaction engine for sensitive personal documents |
+| **[worksheet-generator](https://github.com/open201miles/worksheet-generator)** | ellmos-ai | Structured worksheet creation | Educational document generation |
+| **[anonymizer](https://github.com/open201miles/anonymizer)** | ellmos-ai | Privacy & pseudonymization | Redaction engine for sensitive personal documents |
 | **[KnowledgeDigest](https://github.com/file-bricks/knowledgedigest)** | file-bricks | Document processing & search | Local text extraction and indexing |
 | **[SoftwareCenter](https://github.com/file-bricks/SoftwareCenter)** | file-bricks | Desktop catalog & management | Unified installer and application catalog |
 | **[LaunchBoards](https://github.com/file-bricks/LaunchBoards)** | file-bricks | Desktop orchestration | Workspace launcher and app profile manager |
@@ -229,13 +229,13 @@ python -B -m pytest tests -q -p no:cacheprovider
 
 ### FolderHome consumer (pinned source)
 
-At FolderHome source commit [51d5dc71](https://github.com/ellmos-ai/FolderHome/commit/51d5dc71ec11f1cde4598c528323483a50f6e52c), its `steuer-assistent` component pins this repository at [revision 5d39aeec](https://github.com/ellmos-ai/steuer-assistent/commit/5d39aeec98bf0a5734bf07dc35a58aa9e1331309). The bridge calls the local `SteuerAssistent.add_beleg` and `export_arbeitsunterlage` functions with user-supplied values to record receipts and prepare a local worksheet. FolderHome's manifest sets `default_mode` to `dry-run` and `live_enabled` to `false`. When the FolderHome application path authorizes them, these functions can write receipt and worksheet data locally; the application path enforces the gate, not the bridge. This describes the pinned local boundary, not tax advice, tax filing, or compatibility with later revisions.
+At FolderHome source commit [51d5dc71](https://github.com/ellmos-ai/FolderHome/commit/51d5dc71ec11f1cde4598c528323483a50f6e52c), its `steuer-assistent` component pins this repository at [revision 5d39aeec](https://github.com/open201miles/steuer-assistent/commit/5d39aeec98bf0a5734bf07dc35a58aa9e1331309). The bridge calls the local `SteuerAssistent.add_beleg` and `export_arbeitsunterlage` functions with user-supplied values to record receipts and prepare a local worksheet. FolderHome's manifest sets `default_mode` to `dry-run` and `live_enabled` to `false`. When the FolderHome application path authorizes them, these functions can write receipt and worksheet data locally; the application path enforces the gate, not the bridge. This describes the pinned local boundary, not tax advice, tax filing, or compatibility with later revisions.
 
 ## Security and Vulnerability Reporting
 
 Security and user data privacy are core design principles:
 - **Offline Guarantee**: The software never transmits telemetry, credentials, or receipts over any network interface.
-- **Reporting**: Report suspected security vulnerabilities privately via [GitHub Private Vulnerability Reporting](https://github.com/ellmos-ai/steuer-assistent/security/advisories/new) or directly to `security@ellmos.ai` and `security@open-bricks.org`.
+- **Reporting**: Report suspected security vulnerabilities privately via [GitHub Private Vulnerability Reporting](https://github.com/open201miles/steuer-assistent/security/advisories/new) or directly to `security@ellmos.ai` and `security@open-bricks.org`.
 - **Response SLA**: Binding **48-hour response SLA** and **5-business-day triage commitment**.
 - Full security policy and disclosure guidelines: see [`SECURITY.md`](SECURITY.md).
 
