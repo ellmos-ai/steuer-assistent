@@ -2,23 +2,27 @@
 
 from __future__ import annotations
 
+import csv
 import io
 import json
 import math
+import os
 import sqlite3
 import sys
 import tempfile
+import time
 import unittest
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing, redirect_stdout
+from contextlib import closing, redirect_stderr, redirect_stdout
+import decimal
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import steuer_assistent
-from steuer_assistent.core import SteuerAssistent, main
+from steuer_assistent.core import SteuerAssistent, _csv_safe, _is_reparse_link, _store_path, main
 
 ROOT = Path(__file__).parent.parent
 
@@ -76,6 +80,7 @@ class HardeningCase(unittest.TestCase):
             self.sa.add_beleg("Arbeitsmittel", 0.1, datum="2026-01-01")
         agg = self.sa.werbungskosten(2026)
         self.assertEqual(agg["gesamt_eur"], 1.0)
+        self.assertEqual(agg["gesamt_cent"], 100)
         cents = self.sa.connect().execute(
             "SELECT SUM(betrag_cent) FROM belege"
         ).fetchone()[0]
@@ -205,7 +210,6 @@ class HardeningCase(unittest.TestCase):
             self.assertEqual(main(["--store", str(self.db_path), "status"]), 0)
         self.assertNotIn(str(self.db_path), status_stdout.getvalue())
 
-
     def test_api_ergonomics_and_aliases(self) -> None:
         # Test betrag kwarg
         beleg = self.sa.add_beleg("Arbeitsmittel", betrag=42.50, datum="2026-05-10", notiz="Tastatur")
@@ -226,6 +230,334 @@ class HardeningCase(unittest.TestCase):
     def test_add_beleg_rejects_missing_amount(self) -> None:
         with self.assertRaisesRegex(ValueError, "Betrag in Euro"):
             self.sa.add_beleg("Arbeitsmittel", datum="2026-05-10")
+
+    def test_export_runs_preserves_exact_cents_without_float_truncation(self) -> None:
+        # 0.29 * 100 == 28.999999999999996 in IEEE-754 float (CWE-682).
+        self.sa.add_beleg("Arbeitsmittel", "0.29", datum="2026-04-01")
+        out = self.root / "STEUER_UNTERLAGEN_2026_CENT.zip"
+        self.sa.export_steuerunterlagen(2026, out)
+        row = self.sa.connect().execute(
+            "SELECT summe_cent, summe_eur FROM export_runs WHERE datei = ?",
+            (out.name,),
+        ).fetchone()
+        self.assertEqual(row["summe_cent"], 29)
+        self.assertAlmostEqual(row["summe_eur"], 0.29)
+
+    def test_money_to_cents_blocks_huge_exponent_dos_and_bool_or_conflicting_kwargs(self) -> None:
+        t0 = time.perf_counter()
+        for bad in (
+            "1e99999999",
+            "99999999999999999.99",
+            "92233720368547758.08",
+            True,
+            False,
+            [10],
+            {"betrag": 10},
+            "1" * 65,
+        ):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    self.sa.add_beleg("Arbeitsmittel", bad, datum="2026-01-01")
+        elapsed = time.perf_counter() - t0
+        self.assertLess(elapsed, 0.5, "Decimal exponent guard must run in O(1)")
+
+        with self.assertRaisesRegex(ValueError, "nicht beides gleichzeitig"):
+            self.sa.add_beleg("Arbeitsmittel", 10.0, betrag=20.0, datum="2026-01-01")
+
+    def test_store_and_export_reject_home_root_bach_paths_and_preserve_parent_mode(self) -> None:
+        with self.assertRaisesRegex(ValueError, "Benutzerverzeichnis"):
+            SteuerAssistent(Path.home())
+        with self.assertRaisesRegex(ValueError, "bach.db|BACH"):
+            SteuerAssistent(self.root / "bach.db")
+        with self.assertRaisesRegex(ValueError, "bach.db|BACH"):
+            SteuerAssistent(self.root / ".bach" / "steuer.db")
+        with self.assertRaisesRegex(ValueError, "Verzeichnis"):
+            SteuerAssistent(self.root)
+        with self.assertRaisesRegex(ValueError, "bach.db|BACH"):
+            self.sa.export_steuerunterlagen(2026, self.root / ".bach" / "out.zip")
+        with self.assertRaisesRegex(ValueError, r"\.zip"):
+            self.sa.export_steuerunterlagen(2026, self.root / ".zip")
+
+        bach_dummy = self.root / "bach.db"
+        bach_dummy.write_text("dummy", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "bach.db|BACH"):
+            self.sa.add_beleg(
+                "Arbeitsmittel", 10, datum="2026-01-01", beleg_datei=str(bach_dummy)
+            )
+
+        # Pre-existing parent directory must NOT be re-permissioned via os.chmod.
+        existing_sub = self.root / "shared_dir"
+        existing_sub.mkdir()
+        with mock.patch.object(os, "chmod") as chmod_mock:
+            with SteuerAssistent(existing_sub / "custom.db"):
+                pass
+        chmod_targets = [Path(call.args[0]) for call in chmod_mock.call_args_list]
+        self.assertNotIn(existing_sub, chmod_targets)
+
+    def test_csv_formula_shield_covers_bom_zero_width_and_pipe_triggers(self) -> None:
+        payloads = [
+            '\ufeff=HYPERLINK("https://example.invalid")',
+            "\u200b+SUM(1,2)",
+            "|calc.exe",
+        ]
+        for idx, note in enumerate(payloads, start=1):
+            self.sa.add_beleg(
+                "Arbeitsmittel", 5.0, datum=f"2026-06-0{idx}", notiz=note
+            )
+        # Leading tab in add_beleg is stripped by _optional_text and still shielded as '=1+1
+        self.sa.add_beleg("Arbeitsmittel", 5.0, datum="2026-06-04", notiz="\t=1+1")
+        out = self.root / "STEUER_UNTERLAGEN_2026_SHIELD.zip"
+        self.sa.export_steuerunterlagen(2026, out)
+        with zipfile.ZipFile(out) as archive:
+            csv_text = archive.read("belege_2026.csv").decode("utf-8-sig")
+        parsed_notes = [row["notiz"] for row in csv.DictReader(io.StringIO(csv_text))]
+        self.assertEqual(
+            parsed_notes,
+            ["'" + note for note in payloads] + ["'=1+1"],
+        )
+        # Direct defense-in-depth check on unstripped legacy DB values
+        self.assertEqual(_csv_safe("\t=1+1"), "'\t=1+1")
+        self.assertEqual(_csv_safe("\n@SUM(A1)"), "'\n@SUM(A1)")
+
+    def test_control_characters_and_ansi_escapes_rejected_and_multiline_cli_sanitized(self) -> None:
+        for bad_note in ("abc\x00def", "\x1b[31mRED\x1b[0m", "\x9b2J", "del\x7fchar"):
+            with self.subTest(bad_note=bad_note):
+                with self.assertRaises(ValueError):
+                    self.sa.add_beleg(
+                        "Arbeitsmittel", 10, datum="2026-01-01", notiz=bad_note
+                    )
+        with self.assertRaises(ValueError):
+            self.sa.get_beleg("B-20260101-001\x00")
+        with self.assertRaises(ValueError):
+            self.sa.delete_beleg("B-20260101-001\x00")
+        with self.assertRaises(ValueError):
+            self.sa.list_belege(kategorie="Arbeitsmittel\x00")
+
+        self.sa.add_beleg(
+            "Arbeitsmittel",
+            15.0,
+            datum="2026-01-05",
+            notiz="Zeile 1\nFAKE-BELEG-ZEILE",
+        )
+        self.sa.close()
+        out_buf = io.StringIO()
+        with redirect_stdout(out_buf):
+            self.assertEqual(
+                main(["--store", str(self.db_path), "list", "--mit-notiz"]), 0
+            )
+        lines = [ln for ln in out_buf.getvalue().splitlines() if ln.strip()]
+        self.assertEqual(len(lines), 1)
+        self.assertIn("Zeile 1 FAKE-BELEG-ZEILE", lines[0])
+
+    def test_validate_year_rejects_bool_and_integer_overflow_cleanly(self) -> None:
+        for bad_year in (True, False, 999, 10000, -2026, 10**30):
+            with self.subTest(bad_year=bad_year):
+                with self.assertRaisesRegex(ValueError, "vierstellige Ganzzahl"):
+                    self.sa.werbungskosten(bad_year)  # type: ignore[arg-type]
+
+        self.sa.close()
+        err_buf = io.StringIO()
+        with redirect_stderr(err_buf):
+            rc = main(
+                [
+                    "--store",
+                    str(self.db_path),
+                    "werbungskosten",
+                    "--jahr",
+                    "100000000000000000000",
+                ]
+            )
+        self.assertEqual(rc, 2)
+        self.assertIn("vierstellige Ganzzahl", err_buf.getvalue())
+
+    def test_symlinks_and_parent_symlinks_rejected_across_store_receipt_and_export(self) -> None:
+        real_dir = self.root / "real_dir"
+        real_dir.mkdir()
+        real_doc = real_dir / "doc.pdf"
+        real_doc.write_text("beleg", encoding="utf-8")
+        self.assertFalse(_is_reparse_link(real_dir))
+
+        fake_links = {"link_dir", "leaf_doc.pdf", "link_out.zip", "link_store.db"}
+        with mock.patch(
+            "steuer_assistent.core._is_reparse_link",
+            side_effect=lambda p: Path(p).name in fake_links,
+        ):
+            with self.assertRaisesRegex(ValueError, "symbolischen Link"):
+                SteuerAssistent(self.root / "link_store.db")
+            with self.assertRaisesRegex(ValueError, "symbolischen Link"):
+                SteuerAssistent(self.root / "link_dir" / "nested.db")
+            with self.assertRaisesRegex(ValueError, "symbolischen Link"):
+                SteuerAssistent(self.root / "nonexistent" / ".." / "link_dir" / "nested.db")
+            with self.assertRaisesRegex(ValueError, "symbolischen Link"):
+                self.sa.add_beleg(
+                    "Arbeitsmittel", 10, datum="2026-01-01", beleg_datei=str(self.root / "leaf_doc.pdf")
+                )
+            with self.assertRaisesRegex(ValueError, "symbolischen Link"):
+                self.sa.add_beleg(
+                    "Arbeitsmittel", 10, datum="2026-01-01", beleg_datei=str(self.root / "link_dir" / "doc.pdf")
+                )
+            with self.assertRaisesRegex(ValueError, "symbolischen Link"):
+                self.sa.export_steuerunterlagen(2026, self.root / "link_out.zip")
+            with self.assertRaisesRegex(ValueError, "symbolischen Link"):
+                self.sa.export_steuerunterlagen(2026, self.root / "link_dir" / "out.zip")
+
+        # Additional unmocked OS-level symlink check where privileges permit (Linux/macOS/Dev-Mode Windows)
+        link_dir = self.root / "os_link_dir"
+        leaf_link = self.root / "os_leaf_doc.pdf"
+        symlink_created = False
+        try:
+            os.symlink(real_dir, link_dir, target_is_directory=True)
+            os.symlink(real_doc, leaf_link)
+            symlink_created = True
+        except OSError:
+            symlink_created = False
+
+        if symlink_created:
+            self.assertTrue(_is_reparse_link(link_dir))
+            self.assertTrue(_is_reparse_link(leaf_link))
+            with self.assertRaisesRegex(ValueError, "symbolischen Link"):
+                SteuerAssistent(link_dir / "escape.db")
+            with self.assertRaisesRegex(ValueError, "symbolischen Link"):
+                self.sa.add_beleg(
+                    "Arbeitsmittel", 10, datum="2026-01-01", beleg_datei=str(leaf_link)
+                )
+            with self.assertRaisesRegex(ValueError, "symbolischen Link"):
+                self.sa.export_steuerunterlagen(2026, link_dir / "escape.zip")
+
+    def test_corrupt_legacy_database_values_fail_closed_without_type_or_overflow_crash(self) -> None:
+        legacy_amounts = [
+            ("null_eur.db", "NULL"),
+            ("str_eur.db", "'kein-betrag'"),
+            ("neg_eur.db", "-5.0"),
+            ("zero_eur.db", "0.0"),
+            ("inf_eur.db", "1e309"),
+        ]
+        for filename, sql_literal in legacy_amounts:
+            with self.subTest(case=filename):
+                db_file = self.root / filename
+                with closing(sqlite3.connect(db_file)) as conn:
+                    conn.executescript(
+                        f"""
+                        CREATE TABLE belege (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            nummer TEXT NOT NULL UNIQUE,
+                            datum TEXT NOT NULL,
+                            kategorie TEXT NOT NULL,
+                            betrag_eur REAL,
+                            notiz TEXT,
+                            beleg_datei TEXT,
+                            erstellt_am TEXT NOT NULL DEFAULT (datetime('now'))
+                        );
+                        INSERT INTO belege (nummer, datum, kategorie, betrag_eur)
+                        VALUES ('B-20260101-001', '2026-01-01', 'Arbeitsmittel', {sql_literal});
+                        """
+                    )
+                    conn.commit()
+                candidate = SteuerAssistent(db_file)
+                with self.assertRaises(ValueError):
+                    candidate.connect()
+                self.assertIsNone(candidate._conn)
+
+        bad_modern = [
+            (
+                "bad_cent_type.db",
+                "INSERT INTO belege (nummer, datum, kategorie, betrag_eur, betrag_cent) "
+                "VALUES ('B-20260101-001', '2026-01-01', 'Arbeitsmittel', 10.0, 'abc');",
+            ),
+            (
+                "bad_export_cent.db",
+                "INSERT INTO export_runs (jahr, datei, anzahl_belege, summe_eur, summe_cent) "
+                "VALUES (2026, 'x.zip', 1, 10.0, -1);",
+            ),
+            (
+                "bad_nummer_int.db",
+                "INSERT INTO belege (nummer, datum, kategorie, betrag_eur, betrag_cent) "
+                "VALUES (12345, '2026-01-01', 'Arbeitsmittel', 10.0, 1000);",
+            ),
+            (
+                "bad_seq_overflow.db",
+                "INSERT INTO belege (nummer, datum, kategorie, betrag_eur, betrag_cent) "
+                "VALUES ('B-20260101-99999999999999999999999999', '2026-01-01', 'Arbeitsmittel', 10.0, 1000);",
+            ),
+        ]
+        for filename, insert_sql in bad_modern:
+            with self.subTest(case=filename):
+                db_file = self.root / filename
+                with closing(sqlite3.connect(db_file)) as conn:
+                    conn.executescript(
+                        f"""
+                        CREATE TABLE werbungskosten_kategorien (
+                            kategorie TEXT PRIMARY KEY,
+                            beschreibung TEXT,
+                            aktiv INTEGER NOT NULL DEFAULT 1
+                        );
+                        INSERT INTO werbungskosten_kategorien VALUES ('Arbeitsmittel', 'Seed', 1);
+                        CREATE TABLE belege (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            nummer BLOB NOT NULL UNIQUE,
+                            datum TEXT NOT NULL,
+                            kategorie TEXT NOT NULL,
+                            betrag_eur REAL NOT NULL,
+                            betrag_cent BLOB NOT NULL,
+                            notiz TEXT,
+                            beleg_datei TEXT,
+                            erstellt_am TEXT NOT NULL DEFAULT (datetime('now'))
+                        );
+                        CREATE TABLE export_runs (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            jahr INTEGER NOT NULL,
+                            datei TEXT NOT NULL,
+                            erzeugt_am TEXT NOT NULL DEFAULT (datetime('now')),
+                            anzahl_belege INTEGER NOT NULL,
+                            summe_eur REAL NOT NULL,
+                            summe_cent BLOB NOT NULL
+                        );
+                        {insert_sql}
+                        """
+                    )
+                    conn.commit()
+                candidate = SteuerAssistent(db_file)
+                with self.assertRaises(ValueError):
+                    candidate.connect()
+                self.assertIsNone(candidate._conn)
+
+    def test_unicode_format_csv_shield_whitespace_env_iso_year_and_decimal_context(self) -> None:
+        for tricky in ("\u00a0\u200b=1+1", "\u00ad+SUM(A1)", " \tfoo", "\u2028=1+1"):
+            with self.subTest(tricky=tricky):
+                shielded = _csv_safe(tricky)
+                self.assertIsInstance(shielded, str)
+                self.assertTrue(str(shielded).startswith("'"))
+
+        with self.assertRaises(ValueError):
+            self.sa.add_beleg("Arbeitsmittel", 10, datum="2026-01-01", notiz="\u202eevil")
+        with self.assertRaisesRegex(ValueError, "ISO-Datum"):
+            self.sa.add_beleg("Arbeitsmittel", 10, datum="0999-12-31")
+        with self.assertRaisesRegex(ValueError, "vorhandene Datei"):
+            self.sa.add_beleg("Arbeitsmittel", 10, datum="2026-01-01", beleg_datei="   ")
+
+        with mock.patch.dict(os.environ, {"STEUER_ASSISTENT_DB": "   "}):
+            with self.assertRaisesRegex(ValueError, "STEUER_ASSISTENT_DB"):
+                _store_path(None)
+        with mock.patch.dict(os.environ, {"STEUER_ASSISTENT_DB": ""}):
+            expected_default = (Path.home() / ".steuer-assistent" / "steuer.db").resolve(strict=False)
+            self.assertEqual(_store_path(None), expected_default)
+
+        ctx = decimal.getcontext()
+        old_prec = ctx.prec
+        try:
+            ctx.prec = 3
+            added = self.sa.add_beleg("Arbeitsmittel", "12345.67", datum="2026-07-01", notiz="\u00ad=1+1")
+        finally:
+            ctx.prec = old_prec
+        self.assertEqual(added["betrag_eur"], 12345.67)
+        self.assertEqual(len(self.sa.list_belege(kategorie="")), 1)
+
+        out = self.root / "STEUER_UNTERLAGEN_2026_ROUND2.zip"
+        self.sa.export_steuerunterlagen(2026, out)
+        with zipfile.ZipFile(out) as archive:
+            csv_text = archive.read("belege_2026.csv").decode("utf-8-sig")
+        rows = list(csv.DictReader(io.StringIO(csv_text)))
+        self.assertEqual(rows[0]["notiz"], "'\u00ad=1+1")
 
 
 class MetadataContractCase(unittest.TestCase):

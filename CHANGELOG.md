@@ -5,6 +5,14 @@ Alle nennenswerten Änderungen an `steuer-assistent`. Format angelehnt an
 
 ## [Unreleased]
 
+### Sicherheits- & Supply-Chain-Audit [2026-12-06]
+
+- **Centgenaue Export-Protokollierung (`CWE-682`, `INV-LOCAL-02`):** `export_steuerunterlagen()` übernimmt `export_runs.summe_cent` jetzt direkt aus der exakten Integer-Cent-Summe (`gesamt_cent`) statt über `int(agg["gesamt_eur"] * 100)` (behebt IEEE-754-Trunkierungsverluste wie `0.29 EUR -> 28 Cent`).
+- **Eingabegrenzen, Exponenten-DoS-Schutz & Jahres-Validierung (`CWE-400`, `CWE-704`, `CWE-20`):** `_money_to_cents()` prüft skalare Typen (`bool` explizit abgewiesen), Stringlängen (`<= 64`) und `Decimal.adjusted() <= 16` in `O(1)` vor der Integer-Materialisierung; `add_beleg()` weist gleichzeitige Übergabe von `betrag_eur` und `betrag` ab; `_validate_year()` fängt übergroße Ganzzahlen (`1000..9999`) ohne `OverflowError` sauber ab.
+- **Pfad-Beschränkung, BACH-Isolation & Berechtigungsschutz (`CWE-22`, `CWE-59`, `CWE-732`):** `_require_user_path()` verlangt Pfade strikt unterhalb des Benutzerverzeichnisses (`Path.home()` selbst wird abgewiesen); `_store_path()`, `add_beleg()` und `export_steuerunterlagen()` sperren Symlinks, Verzeichnisse sowie `bach.db`- und `.bach`-Pfade; `SteuerAssistent.__init__` ändert Dateirechte (`0700`) nicht mehr auf vorbestehenden geteilten Elternordnern, und Export-Archive werden mit `0600` angelegt.
+- **Erweiterter CSV-Formel- & Terminal-Escape-Schutz (`CWE-1236`, `CWE-150`):** `_csv_safe()` neutralisiert zusätzlich führende Unicode-Format-/BOM-Präfixe (`\ufeff`, Zero-Width-Zeichen) sowie `|`-Formeln; `_optional_text()`, Kategorien und Belegnummern weisen NUL-, C0-, DEL- und C1-Steuerzeichen (inkl. ANSI/OSC-Escapes) ab, und `list --mit-notiz` gibt mehrzeilige Notizen zeilenbruchsicher aus.
+- **Supply-Chain, PEP 561/639 & Data-Gate:** `.github/dependabot.yml` (`pip` & `github-actions`), PEP-561-Marker `steuer_assistent/py.typed`, `setuptools>=77.0.3` + Wheel-Inhaltsprüfung im CI, Pre-Push-Data-Gate- und Schlüssel-/Token-Ausschlüsse in `.gitignore`, zweisprachige `SECURITY.md` mit 48h/5d/30d-SLA und ehrlichem PVR-Status (`enabled: false`), aktualisiertes `THIRD_PARTY_LICENSES.md` sowie Ausbau der Testsuite auf 62 Tests ergänzt.
+
 ### Repository-Hygiene & CI-Matrix-Härtung (Pfad A) [2026-11-05]
 
 - **CI-Matrix-Vollabdeckung (macOS):** `.github/workflows/tests.yml` um `macos-latest` erweitert (`os: [ubuntu-latest, windows-latest, macos-latest]`), sodass alle in `pyproject.toml` deklarierten Zielsysteme (Windows, POSIX/Linux, macOS) automatisiert im CI getestet werden.

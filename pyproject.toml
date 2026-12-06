@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -41,6 +41,16 @@ classifiers = [
     "Operating System :: POSIX :: Linux",
     "Operating System :: MacOS",
     "Topic :: Office/Business :: Financial :: Accounting",
+    "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8.0"]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+    "build>=1.2",
+    "tomli>=2.0; python_version < '3.11'",
 ]
 
 [tool.setuptools]
@@ -50,6 +60,9 @@ classifiers = [
 # ab: "Multiple top-level packages discovered in a flat-layout".
 # assets/ enthaelt nur das README-Banner und gehoert nicht ins Paket.
 packages = ["steuer_assistent"]
+
+[tool.setuptools.package-data]
+steuer_assistent = ["py.typed"]
 
 [project.urls]
 Homepage = "https://github.com/ellmos-ai/steuer-assistent"
@@ -71,10 +84,10 @@ Security = "https://github.com/ellmos-ai/steuer-assistent/blob/main/SECURITY.md"
 steuer-assistent = "steuer_assistent.cli:main"
 
 [tool.pytest.ini_options]
-minversion = "7.0"
+minversion = "8.0"
 testpaths = ["tests"]
-addopts = "-ra -v"
-norecursedirs = [".git", ".pytest_cache", "__pycache__", "build", "dist", ".venv"]
+addopts = "-ra -v --strict-markers --strict-config"
+norecursedirs = [".git", ".pytest_cache", ".pytest_temp", ".pytest_tmp", ".ruff_cache", "__pycache__", "build", "dist", ".venv"]
 
 [tool.ruff]
 line-length = 100
